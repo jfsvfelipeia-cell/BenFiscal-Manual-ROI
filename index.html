@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BenFiscal — Manual de Operação. Sistema 100% local de consulta e processamento de NF-e.">
+    <meta name="robots" content="noindex,nofollow">
+    <title>BenFiscal — Manual de Operação</title>
+    <style>
+        /* ============================================================
+           BenFiscal — Manual do Cliente (standalone, imprimível)
+           Sem dependências externas além da fonte Inter (Google Fonts).
+           Degrada para system-ui se offline.
+           ============================================================ */
+
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --bg-primary:     #09090b;
+            --bg-secondary:   #0f0f11;
+            --bg-card:        #18181b;
+            --bg-card-2:      #1f1f23;
+            --border:         #3f3f46;
+            --border-hover:   #52525b;
+            --accent:         #f97316;
+            --accent-hover:   #fb923c;
+            --accent-muted:   rgba(249, 115, 22, 0.15);
+            --success:        #22c55e;
+            --success-muted:  rgba(34, 197, 94, 0.15);
+            --error:          #ef4444;
+            --error-muted:    rgba(239, 68, 68, 0.15);
+            --text-primary:   #fafaf9;
+            --text-secondary: #a1a1aa;
+            --text-muted:     #71717a;
+            --radius:         8px;
+            --radius-lg:      12px;
+            --shadow:         0 4px 12px rgba(0, 0, 0, 0.4);
+            --shadow-lg:      0 12px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.65;
+            font-size: 15px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ── NAV STICKY ───────────────────────────────────────────── */
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 40px;
+            background: rgba(9, 9, 11, 0.85);
+            backdrop-filter: saturate(180%) blur(12px);
+            -webkit-backdrop-filter: saturate(180%) blur(12px);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav__brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav__logo-svg { width: 36px; height: 36px; flex-shrink: 0; }
+        .nav__logo-text {
+            font-weight: 700;
+            font-size: 18px;
+            letter-spacing: -0.02em;
+        }
+        .nav__logo-text span { color: var(--accent); }
+        .nav__sep { color: var(--text-muted); margin: 0 4px; }
+        .nav__title {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .badge-local {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            color: var(--success);
+            background: var(--success-muted);
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        /* ── LAYOUT 2-COL ─────────────────────────────────────────── */
+        .layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 48px 40px 80px;
+            gap: 56px;
+        }
+
+        /* ── SIDEBAR ──────────────────────────────────────────────── */
+        .sidebar { position: sticky; top: 110px; align-self: start; }
+        .sidebar__nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-left: 1px solid var(--border);
+            padding-left: 16px;
+        }
+        .sidebar__link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 8px 10px;
+            border-radius: var(--radius);
+            transition: color 0.2s, background 0.2s, transform 0.2s;
+        }
+        .sidebar__link:hover {
+            color: var(--text-primary);
+            background: var(--bg-card);
+            transform: translateX(2px);
+        }
+        .sidebar__link.is-active {
+            color: var(--accent);
+            background: var(--accent-muted);
+        }
+        .sidebar__meta {
+            margin-top: 28px;
+            padding: 16px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.7;
+        }
+        .sidebar__meta strong { color: var(--text-primary); font-size: 13px; }
+
+        /* ── CONTEÚDO ─────────────────────────────────────────────── */
+        .content { max-width: 760px; }
+        .hero { margin-bottom: 64px; }
+        .hero__eyebrow {
+            display: inline-block;
+            text-transform: uppercase;
+            letter-spacing: 0.18em;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 16px;
+        }
+        .hero h1 {
+            font-size: 40px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.15;
+            margin-bottom: 16px;
+        }
+        .hero__lead {
+            font-size: 18px;
+            color: var(--text-secondary);
+            max-width: 620px;
+        }
+
+        section.manual-section {
+            padding: 56px 0;
+            border-top: 1px solid var(--border);
+            opacity: 0;
+            transform: translateY(16px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        section.manual-section.is-visible { opacity: 1; transform: none; }
+        section.manual-section:first-of-type { border-top: none; padding-top: 24px; }
+        section h2 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 24px;
+            line-height: 1.25;
+        }
+        section p { color: var(--text-secondary); margin-bottom: 16px; }
+        section p strong { color: var(--text-primary); font-weight: 600; }
+        section a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-muted); }
+        section a:hover { border-bottom-color: var(--accent); }
+        section code {
+            background: var(--bg-card);
+            color: var(--accent);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: 'SF Mono', Menlo, Consolas, monospace;
+        }
+
+        /* ── COMO USAR: passos numerados ──────────────────────────── */
+        .steps { list-style: none; counter-reset: step; margin-top: 24px; }
+        .steps > li {
+            position: relative;
+            counter-increment: step;
+            padding: 24px 24px 24px 80px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            margin-bottom: 16px;
+        }
+        .steps > li::before {
+            content: counter(step);
+            position: absolute;
+            left: 24px;
+            top: 24px;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--accent-muted);
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 16px;
+            border-radius: 50%;
+        }
+        .steps h3 {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+        .steps p { color: var(--text-secondary); margin: 0; font-size: 14px; }
+
+        /* ── SEGURANÇA: callouts ──────────────────────────────────── */
+        .callout {
+            display: flex;
+            gap: 16px;
+            padding: 18px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: var(--radius);
+            margin-bottom: 12px;
+        }
+        .callout__icon {
+            color: var(--accent);
+            font-size: 18px;
+            line-height: 1.6;
+            flex-shrink: 0;
+        }
+        .callout__body { font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
+        .callout__body strong {
+            display: block;
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 15px;
+        }
+
+        /* ── ROI: 3 cards ─────────────────────────────────────────── */
+        .roi-cards { display: flex; flex-direction: column; gap: 20px; margin-top: 24px; }
+
+        .roi-card {
+            position: relative;
+            padding: 28px 32px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            overflow: hidden;
+        }
+        .roi-card__eyebrow {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .roi-card__title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+        }
+        .roi-card__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 24px;
+        }
+        .roi-metric { display: flex; flex-direction: column; }
+        .roi-metric__value {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.1;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+        .roi-metric__label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        /* Antes (vermelho, alerta) */
+        .roi-card--antes { background: linear-gradient(180deg, rgba(239, 68, 68, 0.08), var(--bg-card)); border-left: 4px solid var(--error); }
+        .roi-card--antes .roi-card__eyebrow { color: var(--error); }
+
+        /* Depois (verde, sucesso) */
+        .roi-card--depois { background: linear-gradient(180deg, rgba(34, 197, 94, 0.08), var(--bg-card)); border-left: 4px solid var(--success); }
+        .roi-card--depois .roi-card__eyebrow { color: var(--success); }
+
+        /* Economia (laranja, hero) */
+        .roi-card--economia {
+            background: linear-gradient(135deg, rgba(249, 115, 22, 0.15), rgba(249, 115, 22, 0.03));
+            border: 1px solid rgba(249, 115, 22, 0.3);
+            box-shadow: 0 12px 32px rgba(249, 115, 22, 0.12);
+        }
+        .roi-card--economia .roi-card__eyebrow { color: var(--accent); }
+        .roi-card--economia .roi-metric__value {
+            font-size: 36px;
+            color: var(--accent);
+        }
+        .roi-card--economia .roi-metric__label { color: var(--text-secondary); }
+
+        .roi-nota {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-style: italic;
+            text-align: center;
+            margin-top: 8px;
+            padding: 12px 16px;
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+        }
+
+        /* ── RESPONSIVO ───────────────────────────────────────────── */
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; padding: 32px 20px 64px; gap: 32px; }
+            .sidebar { position: static; }
+            .nav { padding: 16px 20px; }
+            .hero h1 { font-size: 30px; }
+            .steps > li { padding: 20px 20px 20px 68px; }
+            .steps > li::before { left: 18px; top: 20px; width: 32px; height: 32px; font-size: 14px; }
+            .roi-card { padding: 24px; }
+            .roi-card--economia .roi-metric__value { font-size: 28px; }
+        }
+
+        /* ── @media print — impressão em PDF ──────────────────────── */
+        @media print {
+            :root {
+                --bg-primary:     #ffffff;
+                --bg-secondary:   #ffffff;
+                --bg-card:        #ffffff;
+                --bg-card-2:      #f5f5f4;
+                --border:         #d4d4d8;
+                --text-primary:   #09090b;
+                --text-secondary: #3f3f46;
+                --text-muted:     #52525b;
+            }
+            body { font-size: 11pt; }
+            .nav { position: static; border-bottom: 2px solid var(--accent); background: #fff; backdrop-filter: none; }
+            .layout { grid-template-columns: 1fr; max-width: 100%; padding: 24px 16px; gap: 0; }
+            .sidebar { display: none; }
+            .content { max-width: 100%; }
+            section.manual-section {
+                opacity: 1 !important;
+                transform: none !important;
+                page-break-inside: avoid;
+                border-top: 1px solid var(--border);
+                padding: 32px 0;
+            }
+            section.manual-section:first-of-type { padding-top: 16px; }
+            section h2 { font-size: 20pt; page-break-after: avoid; }
+            .hero h1 { font-size: 24pt; }
+            .steps > li, .callout, .roi-card {
+                page-break-inside: avoid;
+                box-shadow: none;
+                background: #fff;
+            }
+            .roi-card--antes, .roi-card--depois, .roi-card--economia { background: #fff; }
+            .roi-metric__value, .roi-card--economia .roi-metric__value { color: var(--text-primary); }
+            .roi-card--economia { box-shadow: none; border: 2px solid var(--accent); }
+            .roi-card--economia .roi-metric__value { color: var(--accent); }
+            a { color: var(--text-primary); border-bottom: none; }
+            .badge-local { color: #15803d; background: transparent; border: 1px solid #15803d; }
+        }
+
+        /* ── ACESSIBILIDADE ───────────────────────────────────────── */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+            section.manual-section { opacity: 1 !important; transform: none !important; }
+        }
+
+        /* Foco visível */
+        a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAV -->
+    <nav class="nav">
+        <div class="nav__brand">
+            <svg class="nav__logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" aria-label="BenFiscal">
+                <title>BenFiscal</title>
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#F4A623" stroke-width="5" stroke-linecap="round" stroke-dasharray="103.67 34.56" transform="rotate(90 28 28)"/>
+                <circle cx="28" cy="28" r="15" fill="none" stroke="#F4A623" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="70.69 23.56" transform="rotate(100 28 28)"/>
+                <circle cx="28" cy="28" r="8" fill="none" stroke="#F4A623" stroke-width="4" stroke-linecap="round" stroke-dasharray="37.70 12.57" transform="rotate(110 28 28)"/>
+            </svg>
+            <div class="nav__logo-text"><span>Ben</span>Fiscal</div>
+            <span class="nav__sep">·</span>
+            <span class="nav__title">Manual de Operação</span>
+        </div>
+        <span class="badge-local">◆ 100% Local</span>
+    </nav>
+
+    <div class="layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" aria-label="Sumário do manual">
+            <nav class="sidebar__nav">
+                <a href="#sobre"     class="sidebar__link">O que é o BenFiscal?</a>
+                <a href="#como-usar" class="sidebar__link">Como Usar — Passo a Passo</a>
+                <a href="#seguranca" class="sidebar__link">Segurança para a TI</a>
+                <a href="#roi"       class="sidebar__link">ROI — Impacto Financeiro</a>
+                <a href="#suporte"   class="sidebar__link">Suporte e Documentação</a>
+            </nav>
+            <div class="sidebar__meta">
+                <strong>BenFiscal</strong><br>
+                Manual de Operação<br>
+                Sistema 100% offline-first<br>
+                Consulta e processamento de NF-e
+            </div>
+        </aside>
+
+        <!-- CONTEÚDO -->
+        <main class="content">
+
+            <header class="hero">
+                <p class="hero__eyebrow">Manual de Operação</p>
+                <h1>Tudo o que você precisa para operar o BenFiscal com segurança</h1>
+                <p class="hero__lead">
+                    Consulta e processamento de NF-e em lote, 100% local. Este guia cobre desde o
+                    primeiro acesso até o retorno financeiro real para o seu escritório.
+                </p>
+            </header>
+
+            <!-- 1. O QUE É -->
+            <section id="sobre" class="manual-section">
+                <h2>O que é o BenFiscal?</h2>
+                <p>
+                    O <strong>BenFiscal</strong> é um sistema web local de consulta e processamento de
+                    Notas Fiscais Eletrônicas (NF-e), criado para o dia a dia de
+                    <strong>escritórios de advocacia</strong> que lidam com grandes volumes de documentos
+                    fiscais.
+                </p>
+                <p>
+                    O problema que ele resolve é simples e caro: a consulta e o registro manual de
+                    milhares de chaves de acesso junto à SEFAZ — uma tarefa repetitiva, lenta e
+                    sujeita a erro humano. O BenFiscal automatiza esse fluxo, processando lotes inteiros
+                    de chaves e gerando os documentos (XML e DANFE em PDF) de forma automática.
+                </p>
+                <p>
+                    <strong>O diferencial é a privacidade absoluta:</strong> o sistema opera
+                    <strong>100% offline-first</strong>. Nenhum dado fiscal sai da máquina, o certificado
+                    digital existe exclusivamente em memória (RAM) e a única comunicação externa é com a
+                    própria SEFAZ. Zero telemetria, zero nuvem.
+                </p>
+            </section>
+
+            <!-- 2. COMO USAR -->
+            <section id="como-usar" class="manual-section">
+                <h2>Como Usar — Passo a Passo</h2>
+                <p>O fluxo completo, do login ao download dos resultados:</p>
+                <ol class="steps">
+                    <li>
+                        <h3>Faça login</h3>
+                        <p>
+                            Acesse com o usuário <strong>admin</strong> e a senha fornecida pelo
+                            administrador do sistema. Use "Lembrar de mim" apenas em máquinas de confiança.
+                        </p>
+                    </li>
+                    <li>
+                        <h3>Troque a senha no 1º acesso e aceite a LGPD</h3>
+                        <p>
+                            No primeiro acesso o sistema exige a troca da senha provisória e o aceite da
+                            política de privacidade (LGPD), garantindo conformidade desde o início.
+                        </p>
+                    </li>
+                    <li>
+                        <h3>Consulta individual</h3>
+                        <p>
+                            Para uma única nota, informe a <strong>chave de acesso de 44 dígitos</strong>
+                            e consulte. O resultado traz os dados da NF-e e permite baixar o XML e o DANFE.
+                        </p>
+                    </li>
+                    <li>
+                        <h3>Consulta em lote</h3>
+                        <p>
+                            Para volumes grandes: carregue o <strong>certificado .pfx</strong> com sua
+                            senha, envie a <strong>planilha de chaves</strong> (.xlsx, .csv ou .txt) e
+                            acompanhe o progresso em tempo real. Ao final, baixe o <strong>ZIP</strong>
+                            com todos os documentos.
+                        </p>
+                    </li>
+                    <li>
+                        <h3>Histórico</h3>
+                        <p>
+                            Consulte o histórico paginado de todas as operações. As chaves aparecem
+                            <strong>mascaradas</strong> (4 dígitos iniciais e finais) por conformidade
+                            com a LGPD.
+                        </p>
+                    </li>
+                    <li>
+                        <h3>Logout</h3>
+                        <p>
+                            Ao encerrar, clique em <strong>Sair</strong>. O certificado é descartado da
+                            memória e a sessão é invalidada.
+                        </p>
+                    </li>
+                </ol>
+            </section>
+
+            <!-- 3. SEGURANÇA -->
+            <section id="seguranca" class="manual-section">
+                <h2>Segurança para o Departamento de TI</h2>
+                <p>Pontos de arquitetura relevantes para uma avaliação de segurança:</p>
+
+                <div class="callout">
+                    <span class="callout__icon">◆</span>
+                    <span class="callout__body">
+                        <strong>Autenticação JWT</strong>
+                        Sessão de 8 horas por padrão, estendida para 30 dias apenas com "Lembrar de mim".
+                        Tokens revogáveis no logout.
+                    </span>
+                </div>
+                <div class="callout">
+                    <span class="callout__icon">◆</span>
+                    <span class="callout__body">
+                        <strong>Banco de dados 100% local</strong>
+                        Persistência em SQLite na própria máquina. Nenhum dado em servidores externos
+                        ou nuvem.
+                    </span>
+                </div>
+                <div class="callout">
+                    <span class="callout__icon">◆</span>
+                    <span class="callout__body">
+                        <strong>Certificado .pfx exclusivamente em RAM</strong>
+                        O certificado digital e sua senha <strong>nunca</strong> são escritos em disco,
+                        banco ou log. Existem apenas em memória durante a sessão.
+                    </span>
+                </div>
+                <div class="callout">
+                    <span class="callout__icon">◆</span>
+                    <span class="callout__body">
+                        <strong>CORS restrito</strong>
+                        Aceita exclusivamente <code>http://localhost:8080</code> e
+                        <code>http://127.0.0.1:8080</code>. Nenhuma origem externa.
+                    </span>
+                </div>
+                <div class="callout">
+                    <span class="callout__icon">◆</span>
+                    <span class="callout__body">
+                        <strong>Rate-limit no login</strong>
+                        Máximo de 5 tentativas por minuto por IP, mitigando ataques de força bruta.
+                    </span>
+                </div>
+                <div class="callout">
+                    <span class="callout__icon">◆</span>
+                    <span class="callout__body">
+                        <strong>Processamento com threading nativo</strong>
+                        Lotes rodam em threads Python nativas — sem Celery, sem Redis, sem serviços
+                        externos a manter.
+                    </span>
+                </div>
+                <div class="callout">
+                    <span class="callout__icon">◆</span>
+                    <span class="callout__body">
+                        <strong>Zero telemetria</strong>
+                        Nenhuma chamada externa — sem analytics, sem rastreamento. A única comunicação
+                        de rede é com a SEFAZ.
+                    </span>
+                </div>
+            </section>
+
+            <!-- 4. ROI -->
+            <section id="roi" class="manual-section">
+                <h2>ROI — Impacto Financeiro Real</h2>
+                <p>
+                    Comparação direta, com números reais de uma execução típica do escritório, antes
+                    e depois do BenFiscal:
+                </p>
+
+                <div class="roi-cards">
+
+                    <!-- ANTES -->
+                    <article class="roi-card roi-card--antes" aria-label="Antes do BenFiscal">
+                        <span class="roi-card__eyebrow">Antes — Processo Manual</span>
+                        <h3 class="roi-card__title">Por execução</h3>
+                        <div class="roi-card__grid">
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="7" data-format="int">0</span>
+                                <span class="roi-metric__label">colaboradores envolvidos</span>
+                            </div>
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="2" data-format="days">0</span>
+                                <span class="roi-metric__label">por colaborador</span>
+                            </div>
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="112" data-format="hours-int">0</span>
+                                <span class="roi-metric__label">tempo total</span>
+                            </div>
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="4454.55" data-format="currency">R$ 0,00</span>
+                                <span class="roi-metric__label">custo por execução</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- DEPOIS -->
+                    <article class="roi-card roi-card--depois" aria-label="Depois do BenFiscal">
+                        <span class="roi-card__eyebrow">Depois — Com BenFiscal</span>
+                        <h3 class="roi-card__title">Por execução</h3>
+                        <div class="roi-card__grid">
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="1" data-format="int">0</span>
+                                <span class="roi-metric__label">colaborador</span>
+                            </div>
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="10" data-format="minutes">0</span>
+                                <span class="roi-metric__label">tempo de operação</span>
+                            </div>
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="6.57" data-format="currency">R$ 0,00</span>
+                                <span class="roi-metric__label">custo por execução</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- ECONOMIA -->
+                    <article class="roi-card roi-card--economia" aria-label="Economia gerada">
+                        <span class="roi-card__eyebrow">Economia — Por Execução</span>
+                        <h3 class="roi-card__title">O que o BenFiscal devolve ao escritório</h3>
+                        <div class="roi-card__grid">
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="4447.98" data-format="currency">R$ 0,00</span>
+                                <span class="roi-metric__label">economizados por execução</span>
+                            </div>
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="111.83" data-format="hours-dec">0h</span>
+                                <span class="roi-metric__label">devolvidas ao escritório</span>
+                            </div>
+                            <div class="roi-metric">
+                                <span class="roi-metric__value roi-counter" data-target="99.85" data-format="percent">0%</span>
+                                <span class="roi-metric__label">de redução de esforço</span>
+                            </div>
+                        </div>
+                    </article>
+
+                </div>
+
+                <p class="roi-nota">
+                    Este ciclo pode ocorrer múltiplas vezes ao mês — o ganho se multiplica a cada execução.
+                </p>
+            </section>
+
+            <!-- 5. SUPORTE -->
+            <section id="suporte" class="manual-section">
+                <h2>Suporte e Documentação</h2>
+                <p>
+                    O BenFiscal é um sistema <strong>offline-only</strong>: ele roda inteiramente na
+                    máquina do escritório, sem dependência de internet exceto para a consulta à SEFAZ.
+                </p>
+                <p>
+                    Para detalhes sobre tratamento de dados e conformidade, consulte a
+                    <strong>Política de Privacidade e LGPD</strong> disponível no próprio sistema.
+                </p>
+                <p>
+                    Em caso de dúvidas, problemas de acesso ou solicitações de configuração, entre em
+                    contato com o <strong>administrador do sistema</strong> do seu escritório.
+                </p>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            const prefersReducedMotion = window.matchMedia(
+                "(prefers-reduced-motion: reduce)"
+            ).matches;
+
+            // ── Formatadores ────────────────────────────────────────
+            const fmtBRL = new Intl.NumberFormat("pt-BR", {
+                style: "currency",
+                currency: "BRL",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+            const fmtDecimal2 = new Intl.NumberFormat("pt-BR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+
+            function formatValue(value, fmt) {
+                switch (fmt) {
+                    case "int":        return Math.round(value).toString();
+                    case "days":       return Math.round(value) + " dias";
+                    case "minutes":    return Math.round(value) + " min";
+                    case "hours-int":  return Math.round(value) + "h";
+                    case "hours-dec":  return fmtDecimal2.format(value) + "h";
+                    case "currency":   return fmtBRL.format(value);
+                    case "percent":    return fmtDecimal2.format(value) + "%";
+                    default:           return value.toString();
+                }
+            }
+
+            // ── ScrollSpy: destaca link da seção visível ────────────
+            function initScrollSpy() {
+                const sections = document.querySelectorAll(".manual-section[id]");
+                const links = document.querySelectorAll(".sidebar__link");
+                if (!sections.length || !links.length) return;
+
+                const linkPorId = {};
+                links.forEach((link) => {
+                    const href = link.getAttribute("href") || "";
+                    if (href.startsWith("#")) linkPorId[href.slice(1)] = link;
+                });
+
+                const observer = new IntersectionObserver(
+                    (entries) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                links.forEach((l) => l.classList.remove("is-active"));
+                                const ativo = linkPorId[entry.target.id];
+                                if (ativo) ativo.classList.add("is-active");
+                            }
+                        });
+                    },
+                    { rootMargin: "-30% 0px -60% 0px" }
+                );
+                sections.forEach((section) => observer.observe(section));
+            }
+
+            // ── Fade-in das seções ──────────────────────────────────
+            function initSectionFade() {
+                const alvos = document.querySelectorAll(".manual-section");
+                if (!alvos.length) return;
+
+                if (prefersReducedMotion) {
+                    alvos.forEach((el) => el.classList.add("is-visible"));
+                    return;
+                }
+
+                const observer = new IntersectionObserver(
+                    (entries, obs) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add("is-visible");
+                                obs.unobserve(entry.target);
+                            }
+                        });
+                    },
+                    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+                );
+                alvos.forEach((el) => observer.observe(el));
+            }
+
+            // ── Counter ROI: 0 → valor com easeOutCubic ─────────────
+            function animateCounter(el) {
+                if (el.dataset.animated) return;
+                el.dataset.animated = "true";
+
+                const target = parseFloat(el.dataset.target);
+                const fmt = el.dataset.format;
+
+                if (prefersReducedMotion || !Number.isFinite(target)) {
+                    el.textContent = formatValue(target, fmt);
+                    return;
+                }
+
+                const duration = 1500;
+                const start = performance.now();
+
+                function step(now) {
+                    const t = Math.min(1, (now - start) / duration);
+                    const eased = 1 - Math.pow(1 - t, 3);
+                    el.textContent = formatValue(target * eased, fmt);
+                    if (t < 1) requestAnimationFrame(step);
+                    else el.textContent = formatValue(target, fmt);
+                }
+                requestAnimationFrame(step);
+            }
+
+            function initRoiCounters() {
+                const counters = document.querySelectorAll(".roi-counter");
+                if (!counters.length) return;
+
+                const observer = new IntersectionObserver(
+                    (entries) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                animateCounter(entry.target);
+                                observer.unobserve(entry.target);
+                            }
+                        });
+                    },
+                    { threshold: 0.5 }
+                );
+                counters.forEach((c) => observer.observe(c));
+            }
+
+            // ── Pré-render para impressão: força valores finais ─────
+            function ensurePrintReadiness() {
+                window.addEventListener("beforeprint", () => {
+                    document.querySelectorAll(".roi-counter").forEach((el) => {
+                        const target = parseFloat(el.dataset.target);
+                        if (Number.isFinite(target)) {
+                            el.textContent = formatValue(target, el.dataset.format);
+                        }
+                    });
+                    document.querySelectorAll(".manual-section").forEach((s) => {
+                        s.classList.add("is-visible");
+                    });
+                });
+            }
+
+            document.addEventListener("DOMContentLoaded", function () {
+                initScrollSpy();
+                initSectionFade();
+                initRoiCounters();
+                ensurePrintReadiness();
+            });
+        })();
+    </script>
+</body>
+</html>
